@@ -1,17 +1,29 @@
-// Endpoints configuration for direct port access
-export const ENDPOINTS = {
-  INVENTARIO: 'http://98.88.58.7:8082',
-  RECETAS: 'http://98.88.58.7:8083',
-  CATALOGO: 'http://98.88.58.7:8084',
-  ORQUESTADOR: 'http://98.88.58.7:8085',
-  ANALITICO: 'http://98.88.58.7:8086', // Assuming port 8086 for analitico
+// ALB Base URL - All microservices are behind the ALB
+export const ALB_BASE_URL = 'http://lb-prod-662633078.us-east-1.elb.amazonaws.com'
+
+// Service paths (ALB routes these to appropriate target groups)
+export const SERVICE_PATHS = {
+  INVENTARIO: '/inventario',
+  RECETAS: '/recetas',
+  CATALOGO: '/catalogo',
+  ORQUESTADOR: '/orquestador',
+  ANALITICO: '/analitico',
 } as const
 
-// Health check endpoints
+// Health check endpoints via ALB
 export const HEALTH_ENDPOINTS = {
-  INVENTARIO: `${ENDPOINTS.INVENTARIO}/inventario/healthz`,
-  RECETAS: `${ENDPOINTS.RECETAS}/recetas/healthz`,
-  CATALOGO: `${ENDPOINTS.CATALOGO}/catalogo/healthz`,
-  ORQUESTADOR: `${ENDPOINTS.ORQUESTADOR}/orquestador/healthz`,
-  ANALITICO: `${ENDPOINTS.ANALITICO}/analitico/healthz`,
+  INVENTARIO: `${ALB_BASE_URL}/inventario/healthz`,
+  RECETAS: `${ALB_BASE_URL}/recetas/healthz`,
+  CATALOGO: `${ALB_BASE_URL}/catalogo/healthz`,
+  ORQUESTADOR: `${ALB_BASE_URL}/orquestador/healthz`,
+  ANALITICO: `${ALB_BASE_URL}/analitico/healthz`,
+} as const
+
+// Legacy endpoints for backward compatibility (deprecated)
+export const ENDPOINTS = {
+  INVENTARIO: `${ALB_BASE_URL}/inventario`,
+  RECETAS: `${ALB_BASE_URL}/recetas`,
+  CATALOGO: `${ALB_BASE_URL}/catalogo`,
+  ORQUESTADOR: `${ALB_BASE_URL}/orquestador`,
+  ANALITICO: `${ALB_BASE_URL}/analitico`,
 } as const

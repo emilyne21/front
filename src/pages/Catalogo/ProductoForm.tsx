@@ -10,7 +10,7 @@ import { Badge } from '../../components/ui/badge'
 import { ArrowLeft, Plus, X, Package } from 'lucide-react'
 import { crearProducto, upsertProducto, getProducto } from '../../api/catalogo'
 import { toast } from 'sonner'
-import type { ProductoFormData, ProductoVariante } from '../../types'
+import type { IProductFormData, IProductVariant } from '../../types/catalog'
 
 export const ProductoForm: React.FC = () => {
   const { id } = useParams<{ id: string }>()
@@ -18,15 +18,15 @@ export const ProductoForm: React.FC = () => {
   const queryClient = useQueryClient()
   const isEditing = !!id && id !== 'nuevo'
 
-  const [formData, setFormData] = useState<ProductoFormData>({
+  const [formData, setFormData] = useState<IProductFormData>({
     nombre: '',
     codigo_atc: '',
     requiere_receta: false,
-    habilitado: true,
+    activo: true,
     keywords: []
   })
 
-  const [variantes, setVariantes] = useState<ProductoVariante[]>([])
+  const [variantes, setVariantes] = useState<IProductVariant[]>([])
   const [newKeyword, setNewKeyword] = useState('')
 
   // Fetch existing product if editing
@@ -52,7 +52,7 @@ export const ProductoForm: React.FC = () => {
 
   // Update mutation
   const updateMutation = useMutation({
-    mutationFn: ({ id, data }: { id: string; data: ProductoFormData }) => 
+    mutationFn: ({ id, data }: { id: string; data: IProductFormData }) => 
       upsertProducto(id, data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['productos'] })
@@ -73,7 +73,7 @@ export const ProductoForm: React.FC = () => {
         nombre: existingProduct.nombre,
         codigo_atc: existingProduct.codigo_atc || '',
         requiere_receta: existingProduct.requiere_receta || false,
-        habilitado: existingProduct.habilitado || true,
+        activo: existingProduct.activo || true,
         keywords: existingProduct.keywords || []
       })
       setVariantes(existingProduct.variantes || [])
@@ -95,7 +95,7 @@ export const ProductoForm: React.FC = () => {
     }
   }
 
-  const handleChange = (field: keyof ProductoFormData) => (
+  const handleChange = (field: keyof IProductFormData) => (
     e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>
   ) => {
     const value = e.target.type === 'checkbox' 
@@ -134,7 +134,7 @@ export const ProductoForm: React.FC = () => {
     }])
   }
 
-  const updateVariante = (index: number, field: keyof ProductoVariante, value: any) => {
+  const updateVariante = (index: number, field: keyof IProductVariant, value: any) => {
     setVariantes(prev => prev.map((v, i) => 
       i === index ? { ...v, [field]: value } : v
     ))
@@ -218,12 +218,12 @@ export const ProductoForm: React.FC = () => {
                 <div className="flex items-center space-x-2">
                   <input
                     type="checkbox"
-                    id="habilitado"
-                    checked={formData.habilitado}
-                    onChange={handleChange('habilitado')}
+                    id="activo"
+                    checked={formData.activo}
+                    onChange={handleChange('activo')}
                     className="rounded"
                   />
-                  <Label htmlFor="habilitado">Habilitado</Label>
+                  <Label htmlFor="activo">Activo</Label>
                 </div>
               </div>
             </CardContent>

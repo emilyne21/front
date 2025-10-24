@@ -193,7 +193,7 @@ export const Dashboard: React.FC = () => {
                   data={recetas}
                   columns={[
                     { key: 'id_receta', label: 'ID' },
-                    { key: 'nombre_paciente', label: 'Paciente' },
+                    { key: 'paciente', label: 'Paciente' },
                     { 
                       key: 'estado', 
                       label: 'Estado',

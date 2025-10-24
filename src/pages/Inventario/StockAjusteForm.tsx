@@ -4,10 +4,10 @@ import { Button } from '../../components/ui/button'
 import { Input } from '../../components/ui/input'
 import { Label } from '../../components/ui/label'
 import { X, TrendingUp, TrendingDown } from 'lucide-react'
-import type { StockRow } from '../../types'
+import type { IStockItem } from '../../types/inventory'
 
 interface StockAjusteFormProps {
-  stockItem: StockRow
+  stockItem: IStockItem
   onSubmit: (data: { ajuste: number; motivo: string }) => void
   onCancel: () => void
   isLoading?: boolean

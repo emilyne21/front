@@ -1,16 +1,17 @@
-import api from './axios'
-import { ENDPOINTS } from './endpoints'
+import { http, withBase } from '../services/http'
 import type { 
-  Producto, 
-  ProductoFormData,
-  ProductoFilters,
-  PaginatedResponse,
+  IProduct, 
+  IProductFormData,
+  IProductFilters,
+  IPaginated,
   HealthStatus
-} from '../types'
+} from '../types/catalog'
+
+const base = withBase('/catalogo')
 
 // Health check
 export const health = async (): Promise<HealthStatus> => {
-  const response = await api.get(`${ENDPOINTS.CATALOGO}/catalogo/healthz`)
+  const response = await http.get(base('healthz'))
   return {
     service: 'catalogo',
     status: 'OK',
@@ -20,35 +21,22 @@ export const health = async (): Promise<HealthStatus> => {
 }
 
 // Productos
-export const buscarProductos = async (filters: ProductoFilters = {}): Promise<PaginatedResponse<Producto>> => {
-  const queryString = new URLSearchParams()
-  if (filters.busqueda) queryString.append('busqueda', filters.busqueda)
-  if (filters.codigo_atc) queryString.append('codigo_atc', filters.codigo_atc)
-  if (filters.requiere_receta !== undefined) queryString.append('requiere_receta', String(filters.requiere_receta))
-  if (filters.habilitado !== undefined) queryString.append('habilitado', String(filters.habilitado))
-  if (filters.tamano_pagina) queryString.append('tamano_pagina', String(filters.tamano_pagina))
-  if (filters.pagina) queryString.append('pagina', String(filters.pagina))
-  
-  const response = await api.get(`${ENDPOINTS.CATALOGO}/catalogo/productos?${queryString.toString()}`)
-  return response.data
+export const buscarProductos = async (filters: IProductFilters = {}): Promise<IPaginated<IProduct>> => {
+  return http.get<IPaginated<IProduct>>(base('productos'), { params: filters }).then(r => r.data)
 }
 
-export const getProducto = async (id: string): Promise<Producto> => {
-  const response = await api.get(`${ENDPOINTS.CATALOGO}/catalogo/productos/${id}`)
-  return response.data
+export const getProducto = async (id: string): Promise<IProduct> => {
+  return http.get<IProduct>(base(`productos/${id}`)).then(r => r.data)
 }
 
-export const getPorEan = async (ean: string): Promise<Producto> => {
-  const response = await api.get(`${ENDPOINTS.CATALOGO}/catalogo/productos/codigos-barras/${ean}`)
-  return response.data
+export const getPorEan = async (ean: string): Promise<IProduct> => {
+  return http.get<IProduct>(base(`productos/codigos-barras/${ean}`)).then(r => r.data)
 }
 
-export const crearProducto = async (data: ProductoFormData): Promise<Producto> => {
-  const response = await api.post(`${ENDPOINTS.CATALOGO}/catalogo/productos`, data)
-  return response.data
+export const crearProducto = async (data: IProductFormData): Promise<IProduct> => {
+  return http.post<IProduct>(base('productos'), data).then(r => r.data)
 }
 
-export const upsertProducto = async (id: string, data: ProductoFormData): Promise<Producto> => {
-  const response = await api.put(`${ENDPOINTS.CATALOGO}/catalogo/productos/${id}`, data)
-  return response.data
+export const upsertProducto = async (id: string, data: IProductFormData): Promise<IProduct> => {
+  return http.put<IProduct>(base(`productos/${id}`), data).then(r => r.data)
 }

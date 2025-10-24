@@ -9,11 +9,11 @@ import { Label } from '../../components/ui/label'
 import { Badge } from '../../components/ui/badge'
 import { DataTable } from '../../components/common/DataTable'
 import { obtenerReceta, agregarDetalle } from '../../api/recetas'
-import { listSucursales } from '../../api/inventario'
+import { getSucursales } from '../../services/inventoryApi'
 import { ArrowLeft, Plus, FileText, User, Calendar, MapPin, Package } from 'lucide-react'
 import { toast } from 'sonner'
 import { formatDate } from '../../lib/utils'
-import type { RecetaDetalleItem } from '../../types'
+import type { IRecipeDetailLine } from '../../types/recipes'
 
 export const RecetaDetalle: React.FC = () => {
   const { id } = useParams<{ id: string }>()
@@ -21,7 +21,7 @@ export const RecetaDetalle: React.FC = () => {
   const queryClient = useQueryClient()
   
   const [isAddingDetalle, setIsAddingDetalle] = useState(false)
-  const [detalleForm, setDetalleForm] = useState<RecetaDetalleItem>({
+  const [detalleForm, setDetalleForm] = useState<IRecipeDetailLine>({
     id_producto: '',
     cantidad: 0
   })
@@ -36,12 +36,12 @@ export const RecetaDetalle: React.FC = () => {
   // Fetch sucursales for context
   const { data: sucursales } = useQuery({
     queryKey: ['sucursales-for-receta-detail'],
-    queryFn: () => listSucursales()
+    queryFn: () => getSucursales()
   })
 
   // Add detalle mutation
   const addDetalleMutation = useMutation({
-    mutationFn: ({ id_receta, data }: { id_receta: number; data: RecetaDetalleItem }) => 
+    mutationFn: ({ id_receta, data }: { id_receta: number; data: IRecipeDetailLine }) => 
       agregarDetalle(id_receta, data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['receta', id] })
@@ -152,7 +152,7 @@ export const RecetaDetalle: React.FC = () => {
                   <div>
                     <label className="text-sm font-medium text-gray-700">Estado</label>
                     <div className="mt-1">
-                      <Badge className={getEstadoColor(receta.estado)}>
+                      <Badge className={getEstadoColor(receta.estado || '')}>
                         {receta.estado}
                       </Badge>
                     </div>
@@ -168,17 +168,17 @@ export const RecetaDetalle: React.FC = () => {
                     <label className="text-sm font-medium text-gray-700">Fecha</label>
                     <div className="flex items-center space-x-2">
                       <Calendar className="h-4 w-4 text-gray-500" />
-                      <span>{formatDate(receta.fecha_receta)}</span>
+                      <span>{formatDate(receta.fecha_receta || '')}</span>
                     </div>
                   </div>
                 </div>
 
-                {receta.nombre_paciente && (
+                {receta.paciente && (
                   <div>
                     <label className="text-sm font-medium text-gray-700">Paciente</label>
                     <div className="flex items-center space-x-2">
                       <User className="h-4 w-4 text-gray-500" />
-                      <span className="text-lg">{receta.nombre_paciente}</span>
+                      <span className="text-lg">{receta.paciente}</span>
                     </div>
                   </div>
                 )}
@@ -269,7 +269,7 @@ export const RecetaDetalle: React.FC = () => {
                   variant="outline" 
                   className="w-full"
                   onClick={() => navigate('/orquestador/validacion', { 
-                    state: { id_receta: receta.id_receta } 
+                    state: { id_receta: receta.id_receta || '' } 
                   })}
                 >
                   <FileText className="h-4 w-4 mr-2" />
@@ -290,7 +290,7 @@ export const RecetaDetalle: React.FC = () => {
                 </div>
                 <div className="flex justify-between">
                   <span className="text-sm text-gray-600">Estado:</span>
-                  <Badge className={getEstadoColor(receta.estado)}>
+                  <Badge className={getEstadoColor(receta.estado || '')}>
                     {receta.estado}
                   </Badge>
                 </div>

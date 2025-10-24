@@ -7,26 +7,26 @@ import { Button } from '../../components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '../../components/ui/card'
 import { Badge } from '../../components/ui/badge'
 import { 
-  listSucursales, 
+  getSucursales, 
   createSucursal, 
   updateSucursal 
-} from '../../api/inventario'
+} from '../../services/inventoryApi'
 import { SucursalForm } from './SucursalForm'
 import { Plus, Edit, MapPin } from 'lucide-react'
 import { toast } from 'sonner'
-import type { Sucursal, SucursalFormData } from '../../types'
+import type { ISucursal, ISucursalFormData } from '../../types/inventory'
 
 export const SucursalesList: React.FC = () => {
   const [searchTerm, setSearchTerm] = useState('')
   const [selectedDistrito, setSelectedDistrito] = useState('')
   const [isFormOpen, setIsFormOpen] = useState(false)
-  const [editingSucursal, setEditingSucursal] = useState<Sucursal | null>(null)
+  const [editingSucursal, setEditingSucursal] = useState<ISucursal | null>(null)
   const queryClient = useQueryClient()
 
   // Fetch sucursales
   const { data: sucursales, isLoading, error } = useQuery({
     queryKey: ['sucursales', selectedDistrito],
-    queryFn: () => listSucursales({ distrito: selectedDistrito || undefined })
+    queryFn: () => getSucursales({ distrito: selectedDistrito || undefined })
   })
 
   // Create mutation
@@ -45,7 +45,7 @@ export const SucursalesList: React.FC = () => {
 
   // Update mutation
   const updateMutation = useMutation({
-    mutationFn: ({ id, data }: { id: number; data: SucursalFormData }) => 
+    mutationFn: ({ id, data }: { id: number; data: ISucursalFormData }) => 
       updateSucursal(id, data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['sucursales'] })
@@ -68,17 +68,17 @@ export const SucursalesList: React.FC = () => {
   // Get unique distritos for filter
   const distritos = [...new Set(sucursales?.map(s => s.distrito) || [])]
 
-  const handleCreate = (data: SucursalFormData) => {
+  const handleCreate = (data: ISucursalFormData) => {
     createMutation.mutate(data)
   }
 
-  const handleUpdate = (data: SucursalFormData) => {
+  const handleUpdate = (data: ISucursalFormData) => {
     if (editingSucursal) {
       updateMutation.mutate({ id: editingSucursal.id_sucursal, data })
     }
   }
 
-  const handleEdit = (sucursal: Sucursal) => {
+  const handleEdit = (sucursal: ISucursal) => {
     setEditingSucursal(sucursal)
     setIsFormOpen(true)
   }
@@ -163,7 +163,7 @@ export const SucursalesList: React.FC = () => {
                     <Button
                       variant="outline"
                       size="sm"
-                      onClick={() => handleEdit(item as Sucursal)}
+                      onClick={() => handleEdit(item as ISucursal)}
                     >
                       <Edit className="h-4 w-4 mr-1" />
                       Editar

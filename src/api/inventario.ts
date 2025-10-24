@@ -1,19 +1,20 @@
-import api from './axios'
-import { ENDPOINTS } from './endpoints'
+import { http, withBase } from '../services/http'
 import type { 
-  Sucursal, 
-  SucursalFormData, 
-  StockRow, 
-  StockFilters, 
-  StockAjusteData,
-  Movimiento,
-  MovimientoFilters,
+  ISucursal, 
+  ISucursalFormData, 
+  IStockItem, 
+  IStockFilters, 
+  IStockAdjustment,
+  IMovimientoStock,
+  IMovimientoFilters,
   HealthStatus
-} from '../types'
+} from '../types/inventory'
+
+const base = withBase('/inventario')
 
 // Health check
 export const getHealth = async (): Promise<HealthStatus> => {
-  const response = await api.get(`${ENDPOINTS.INVENTARIO}/inventario/healthz`)
+  const response = await http.get(base('healthz'))
   return {
     service: 'inventario',
     status: 'OK',
@@ -23,46 +24,28 @@ export const getHealth = async (): Promise<HealthStatus> => {
 }
 
 // Sucursales
-export const listSucursales = async (filters: { distrito?: string } = {}): Promise<Sucursal[]> => {
-  const queryString = new URLSearchParams()
-  if (filters.distrito) queryString.append('distrito', filters.distrito)
-  
-  const response = await api.get(`${ENDPOINTS.INVENTARIO}/inventario/sucursales?${queryString.toString()}`)
-  return response.data
+export const listSucursales = async (filters: { distrito?: string } = {}): Promise<ISucursal[]> => {
+  return http.get<ISucursal[]>(base('sucursales'), { params: filters }).then(r => r.data)
 }
 
-export const createSucursal = async (data: SucursalFormData): Promise<Sucursal> => {
-  const response = await api.post(`${ENDPOINTS.INVENTARIO}/inventario/sucursales`, data)
-  return response.data
+export const createSucursal = async (data: ISucursalFormData): Promise<ISucursal> => {
+  return http.post<ISucursal>(base('sucursales'), data).then(r => r.data)
 }
 
-export const updateSucursal = async (id: number, data: SucursalFormData): Promise<Sucursal> => {
-  const response = await api.put(`${ENDPOINTS.INVENTARIO}/inventario/sucursales/${id}`, data)
-  return response.data
+export const updateSucursal = async (id: number, data: ISucursalFormData): Promise<ISucursal> => {
+  return http.put<ISucursal>(base(`sucursales/${id}`), data).then(r => r.data)
 }
 
 // Stock
-export const listStock = async (filters: StockFilters = {}): Promise<StockRow[]> => {
-  const queryString = new URLSearchParams()
-  if (filters.id_producto) queryString.append('id_producto', filters.id_producto)
-  if (filters.id_sucursal) queryString.append('id_sucursal', String(filters.id_sucursal))
-  if (filters.distrito) queryString.append('distrito', filters.distrito)
-  
-  const response = await api.get(`${ENDPOINTS.INVENTARIO}/inventario/stock?${queryString.toString()}`)
-  return response.data
+export const listStock = async (filters: IStockFilters = {}): Promise<IStockItem[]> => {
+  return http.get<IStockItem[]>(base('stock'), { params: filters }).then(r => r.data)
 }
 
-export const patchStock = async (data: StockAjusteData): Promise<StockRow> => {
-  const response = await api.patch(`${ENDPOINTS.INVENTARIO}/inventario/stock`, data)
-  return response.data
+export const patchStock = async (data: IStockAdjustment): Promise<IStockItem> => {
+  return http.patch<IStockItem>(base('stock'), data).then(r => r.data)
 }
 
 // Movimientos
-export const listMovimientos = async (filters: MovimientoFilters = {}): Promise<Movimiento[]> => {
-  const queryString = new URLSearchParams()
-  if (filters.producto_id) queryString.append('producto_id', filters.producto_id)
-  if (filters.sucursal_id) queryString.append('sucursal_id', String(filters.sucursal_id))
-  
-  const response = await api.get(`${ENDPOINTS.INVENTARIO}/inventario/movimientos?${queryString.toString()}`)
-  return response.data
+export const listMovimientos = async (filters: IMovimientoFilters = {}): Promise<IMovimientoStock[]> => {
+  return http.get<IMovimientoStock[]>(base('movimientos'), { params: filters }).then(r => r.data)
 }

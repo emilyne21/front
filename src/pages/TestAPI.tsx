@@ -1,190 +1,253 @@
 import React, { useState } from 'react'
-import { useQuery } from '@tanstack/react-query'
-import { Button } from '../components/ui/button'
+import { Page } from '../components/common/Page'
 import { Card, CardContent, CardHeader, CardTitle } from '../components/ui/card'
-import { getHealth as getInventarioHealth } from '../api/inventario'
-import { health as getRecetasHealth } from '../api/recetas'
-import { health as getCatalogoHealth } from '../api/catalogo'
-import { health as getOrquestadorHealth } from '../api/orquestador'
-import { health as getAnaliticoHealth } from '../api/analitico'
+import { Button } from '../components/ui/button'
+import { Badge } from '../components/ui/badge'
+import { CheckCircle, XCircle, Loader2, RefreshCw } from 'lucide-react'
+import { http } from '../services/http'
+
+interface TestResult {
+  service: string
+  status: 'loading' | 'success' | 'error'
+  data?: any
+  error?: string
+  responseTime?: number
+}
 
 export const TestAPI: React.FC = () => {
-  const [testResults, setTestResults] = useState<any[]>([])
+  const [testResults, setTestResults] = useState<TestResult[]>([])
+  const [isRunning, setIsRunning] = useState(false)
 
-  const { data: inventarioHealth, isLoading: inventarioLoading } = useQuery({
-    queryKey: ['test', 'inventario'],
-    queryFn: getInventarioHealth,
-    retry: false,
-  })
+  const testEndpoints = [
+    {
+      name: 'Analytics Health',
+      url: '/analitico/healthz',
+      method: 'GET'
+    },
+    {
+      name: 'Inventory Sucursales',
+      url: '/inventario/sucursales',
+      method: 'GET'
+    },
+    {
+      name: 'Catalog Productos',
+      url: '/catalogo/productos?tamano_pagina=3&pagina=1',
+      method: 'GET'
+    },
+    {
+      name: 'Analytics Stockout',
+      url: '/analitico/kpi/stockout?page=1&limit=3',
+      method: 'GET'
+    },
+    {
+      name: 'Orchestrator Disponibilidad',
+      url: '/orquestador/disponibilidad?distrito=MIRAFLORES&stock_minimo=1',
+      method: 'GET'
+    },
+    {
+      name: 'Recipes List',
+      url: '/recetas',
+      method: 'GET'
+    }
+  ]
 
-  const { data: recetasHealth, isLoading: recetasLoading } = useQuery({
-    queryKey: ['test', 'recetas'],
-    queryFn: getRecetasHealth,
-    retry: false,
-  })
+  const runTests = async () => {
+    setIsRunning(true)
+    setTestResults([])
 
-  const { data: catalogoHealth, isLoading: catalogoLoading } = useQuery({
-    queryKey: ['test', 'catalogo'],
-    queryFn: getCatalogoHealth,
-    retry: false,
-  })
-
-  const { data: orquestadorHealth, isLoading: orquestadorLoading } = useQuery({
-    queryKey: ['test', 'orquestador'],
-    queryFn: getOrquestadorHealth,
-    retry: false,
-  })
-
-  const { data: analiticoHealth, isLoading: analiticoLoading } = useQuery({
-    queryKey: ['test', 'analitico'],
-    queryFn: getAnaliticoHealth,
-    retry: false,
-  })
-
-  const testDirectAPI = async () => {
-    const results = []
-    
-    try {
-      console.log('🧪 Testing direct API calls...')
+    for (const endpoint of testEndpoints) {
+      const startTime = Date.now()
       
-      // Test Inventario
+      // Add loading state
+      setTestResults(prev => [...prev, {
+        service: endpoint.name,
+        status: 'loading'
+      }])
+
       try {
-        const response = await fetch('http://98.88.58.7:8082/inventario/healthz')
-        const data = await response.json()
-        results.push({ service: 'Inventario', status: 'success', data })
+        let response
+        if (endpoint.method === 'GET') {
+          response = await http.get(endpoint.url)
+        } else {
+          response = await http.post(endpoint.url)
+        }
+
+        const responseTime = Date.now() - startTime
+
+        setTestResults(prev => prev.map(result => 
+          result.service === endpoint.name 
+            ? { ...result, status: 'success', data: response.data, responseTime }
+            : result
+        ))
       } catch (error) {
-        results.push({ service: 'Inventario', status: 'error', error: (error as Error).message })
+        const responseTime = Date.now() - startTime
+        setTestResults(prev => prev.map(result => 
+          result.service === endpoint.name 
+            ? { 
+                ...result, 
+                status: 'error', 
+                error: error instanceof Error ? error.message : 'Unknown error',
+                responseTime 
+              }
+            : result
+        ))
       }
 
-      // Test Catálogo
-      try {
-        const response = await fetch('http://98.88.58.7:8084/catalogo/healthz')
-        const data = await response.json()
-        results.push({ service: 'Catálogo', status: 'success', data })
-      } catch (error) {
-        results.push({ service: 'Catálogo', status: 'error', error: (error as Error).message })
-      }
-
-      // Test Recetas
-      try {
-        const response = await fetch('http://98.88.58.7:8083/recetas/healthz')
-        const data = await response.json()
-        results.push({ service: 'Recetas', status: 'success', data })
-      } catch (error) {
-        results.push({ service: 'Recetas', status: 'error', error: (error as Error).message })
-      }
-
-      // Test Orquestador
-      try {
-        const response = await fetch('http://98.88.58.7:8085/orquestador/healthz')
-        const data = await response.json()
-        results.push({ service: 'Orquestador', status: 'success', data })
-      } catch (error) {
-        results.push({ service: 'Orquestador', status: 'error', error: (error as Error).message })
-      }
-
-      // Test Analítico
-      try {
-        const response = await fetch('http://98.88.58.7:8086/analitico/healthz')
-        const data = await response.json()
-        results.push({ service: 'Analítico', status: 'success', data })
-      } catch (error) {
-        results.push({ service: 'Analítico', status: 'error', error: (error as Error).message })
-      }
-
-    } catch (error) {
-      console.error('Test error:', error)
+      // Small delay between requests
+      await new Promise(resolve => setTimeout(resolve, 500))
     }
 
-    setTestResults(results)
+    setIsRunning(false)
+  }
+
+  const getStatusIcon = (status: string) => {
+    switch (status) {
+      case 'loading':
+        return <Loader2 className="h-4 w-4 animate-spin text-blue-500" />
+      case 'success':
+        return <CheckCircle className="h-4 w-4 text-green-500" />
+      case 'error':
+        return <XCircle className="h-4 w-4 text-red-500" />
+      default:
+        return null
+    }
+  }
+
+  const getStatusColor = (status: string) => {
+    switch (status) {
+      case 'loading':
+        return 'bg-blue-100 text-blue-800'
+      case 'success':
+        return 'bg-green-100 text-green-800'
+      case 'error':
+        return 'bg-red-100 text-red-800'
+      default:
+        return 'bg-gray-100 text-gray-800'
+    }
+  }
+
+  const getStatusText = (status: string) => {
+    switch (status) {
+      case 'loading':
+        return 'Loading...'
+      case 'success':
+        return 'Success'
+      case 'error':
+        return 'Error'
+      default:
+        return 'Unknown'
+    }
   }
 
   return (
-    <div className="p-6 space-y-6">
-      <h1 className="text-2xl font-bold">Test de API</h1>
-      
-      <Card>
-        <CardHeader>
-          <CardTitle>Estado de Servicios (React Query)</CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
-            <div className="text-center">
-              <div className={`w-4 h-4 rounded-full mx-auto mb-2 ${inventarioLoading ? 'bg-yellow-500' : inventarioHealth ? 'bg-green-500' : 'bg-red-500'}`}></div>
-              <p className="text-sm">Inventario</p>
-              <p className="text-xs text-gray-500">{inventarioLoading ? 'Cargando...' : (inventarioHealth as any)?.status || 'Error'}</p>
-            </div>
-            
-            <div className="text-center">
-              <div className={`w-4 h-4 rounded-full mx-auto mb-2 ${recetasLoading ? 'bg-yellow-500' : recetasHealth ? 'bg-green-500' : 'bg-red-500'}`}></div>
-              <p className="text-sm">Recetas</p>
-              <p className="text-xs text-gray-500">{recetasLoading ? 'Cargando...' : (recetasHealth as any)?.status || 'Error'}</p>
-            </div>
-            
-            <div className="text-center">
-              <div className={`w-4 h-4 rounded-full mx-auto mb-2 ${catalogoLoading ? 'bg-yellow-500' : catalogoHealth ? 'bg-green-500' : 'bg-red-500'}`}></div>
-              <p className="text-sm">Catálogo</p>
-              <p className="text-xs text-gray-500">{catalogoLoading ? 'Cargando...' : (catalogoHealth as any)?.status || 'Error'}</p>
-            </div>
-            
-            <div className="text-center">
-              <div className={`w-4 h-4 rounded-full mx-auto mb-2 ${orquestadorLoading ? 'bg-yellow-500' : orquestadorHealth ? 'bg-green-500' : 'bg-red-500'}`}></div>
-              <p className="text-sm">Orquestador</p>
-              <p className="text-xs text-gray-500">{orquestadorLoading ? 'Cargando...' : (orquestadorHealth as any)?.status || 'Error'}</p>
-            </div>
-            
-            <div className="text-center">
-              <div className={`w-4 h-4 rounded-full mx-auto mb-2 ${analiticoLoading ? 'bg-yellow-500' : analiticoHealth ? 'bg-green-500' : 'bg-red-500'}`}></div>
-              <p className="text-sm">Analítico</p>
-              <p className="text-xs text-gray-500">{analiticoLoading ? 'Cargando...' : (analiticoHealth as any)?.status || 'Error'}</p>
-            </div>
-          </div>
-        </CardContent>
-      </Card>
-
-      <Card>
-        <CardHeader>
-          <CardTitle>Test Directo con Fetch</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <Button onClick={testDirectAPI} className="mb-4">
-            Ejecutar Test Directo
-          </Button>
-          
-          {testResults.length > 0 && (
-            <div className="space-y-2">
-              {testResults.map((result, index) => (
-                <div key={index} className={`p-3 rounded border ${result.status === 'success' ? 'bg-green-50 border-green-200' : 'bg-red-50 border-red-200'}`}>
-                  <div className="flex items-center justify-between">
-                    <span className="font-medium">{result.service}</span>
-                    <span className={`text-sm ${result.status === 'success' ? 'text-green-600' : 'text-red-600'}`}>
-                      {result.status === 'success' ? '✅ OK' : '❌ Error'}
-                    </span>
-                  </div>
-                  {result.status === 'success' ? (
-                    <pre className="text-xs mt-1 text-gray-600">{JSON.stringify(result.data, null, 2)}</pre>
-                  ) : (
-                    <p className="text-xs mt-1 text-red-600">{result.error}</p>
-                  )}
+    <Page 
+      title="API Connectivity Test" 
+      description="Test connection to all microservices via ALB using our HTTP client"
+    >
+      <div className="space-y-6">
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center justify-between">
+              <span>ALB Endpoint Tests (via HTTP Client)</span>
+              <Button 
+                onClick={runTests} 
+                disabled={isRunning}
+                className="flex items-center space-x-2"
+              >
+                <RefreshCw className={`h-4 w-4 ${isRunning ? 'animate-spin' : ''}`} />
+                <span>{isRunning ? 'Testing...' : 'Run Tests'}</span>
+              </Button>
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="space-y-4">
+              {testResults.length === 0 ? (
+                <div className="text-center py-8 text-gray-500">
+                  Click "Run Tests" to test ALB connectivity using our HTTP client
                 </div>
-              ))}
+              ) : (
+                testResults.map((result, index) => (
+                  <div key={index} className="flex items-center justify-between p-4 border rounded-lg">
+                    <div className="flex items-center space-x-3">
+                      {getStatusIcon(result.status)}
+                      <div>
+                        <h3 className="font-medium">{result.service}</h3>
+                        <p className="text-sm text-gray-600">
+                          {result.status === 'loading' && 'Testing connection...'}
+                          {result.status === 'success' && `Connected - ${result.responseTime}ms`}
+                          {result.status === 'error' && `Error: ${result.error}`}
+                        </p>
+                      </div>
+                    </div>
+                    <Badge className={getStatusColor(result.status)}>
+                      {getStatusText(result.status)}
+                    </Badge>
+                  </div>
+                ))
+              )}
             </div>
-          )}
-        </CardContent>
-      </Card>
+          </CardContent>
+        </Card>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>Información de Debug</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <div className="space-y-2 text-sm">
-            <p><strong>API Base URL:</strong> {import.meta.env.VITE_API_BASE_URL}</p>
-            <p><strong>Navegador:</strong> {navigator.userAgent}</p>
-            <p><strong>URL Actual:</strong> {window.location.href}</p>
-          </div>
-        </CardContent>
-      </Card>
-    </div>
+        {/* Raw Data Display */}
+        {testResults.some(result => result.status === 'success') && (
+          <Card>
+            <CardHeader>
+              <CardTitle>Raw Response Data</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="space-y-4">
+                {testResults
+                  .filter(result => result.status === 'success')
+                  .map((result, index) => (
+                    <div key={index} className="border rounded p-4">
+                      <h4 className="font-medium mb-2">{result.service}</h4>
+                      <pre className="text-xs bg-gray-100 p-2 rounded overflow-auto max-h-40">
+                        {JSON.stringify(result.data, null, 2)}
+                      </pre>
+                    </div>
+                  ))}
+              </div>
+            </CardContent>
+          </Card>
+        )}
+
+        {/* Error Details */}
+        {testResults.some(result => result.status === 'error') && (
+          <Card>
+            <CardHeader>
+              <CardTitle>Error Details</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="space-y-4">
+                {testResults
+                  .filter(result => result.status === 'error')
+                  .map((result, index) => (
+                    <div key={index} className="border rounded p-4 bg-red-50">
+                      <h4 className="font-medium text-red-800 mb-2">{result.service}</h4>
+                      <p className="text-sm text-red-600">{result.error}</p>
+                    </div>
+                  ))}
+              </div>
+            </CardContent>
+          </Card>
+        )}
+
+        {/* Service Layer Test */}
+        <Card>
+          <CardHeader>
+            <CardTitle>Service Layer Test</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="text-sm text-gray-600 space-y-2">
+              <p><strong>Base URL:</strong> http://lb-prod-662633078.us-east-1.elb.amazonaws.com</p>
+              <p><strong>Timeout:</strong> 10 seconds</p>
+              <p><strong>Headers:</strong> Content-Type: application/json</p>
+              <p><strong>Error Handling:</strong> Normalized error messages from backend</p>
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+    </Page>
   )
 }

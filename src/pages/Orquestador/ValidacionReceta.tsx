@@ -8,11 +8,11 @@ import { Input } from '../../components/ui/input'
 import { Label } from '../../components/ui/label'
 import { Badge } from '../../components/ui/badge'
 import { DataTable } from '../../components/common/DataTable'
-import { validarReceta, verValidacion } from '../../api/orquestador'
+import { validarReceta, verValidacion } from '../../services/orchestratorApi'
 import { FileText, Search, CheckCircle, XCircle, AlertTriangle, Package, MapPin } from 'lucide-react'
 import { toast } from 'sonner'
 import { formatNumber } from '../../lib/utils'
-import type { ValidacionRecetaItem } from '../../types'
+import type { IValidacionRecetaItem } from '../../types/orchestrator'
 
 export const ValidacionReceta: React.FC = () => {
   const location = useLocation()
@@ -24,7 +24,7 @@ export const ValidacionReceta: React.FC = () => {
   const validateMutation = useMutation({
     mutationFn: validarReceta,
     onSuccess: (data) => {
-      setIdValidacion(data.id_validacion)
+      setIdValidacion(data.id_validacion || '')
       toast.success('Validación iniciada exitosamente')
       setIsValidating(true)
     },
@@ -48,10 +48,12 @@ export const ValidacionReceta: React.FC = () => {
       return
     }
 
-    validateMutation.mutate({ id_receta: Number(idReceta) })
+    validateMutation.mutate(Number(idReceta))
   }
 
-  const getValidationStatus = (item: ValidacionRecetaItem) => {
+  const validacionItems = validacionData?.items || []
+
+  const getValidationStatus = (item: IValidacionRecetaItem) => {
     if (item.ok === true) {
       return { status: 'success', color: 'text-green-600 bg-green-100', icon: CheckCircle }
     } else if (item.ok === false) {
@@ -62,10 +64,10 @@ export const ValidacionReceta: React.FC = () => {
   }
 
   const getOverallStatus = () => {
-    if (!validacionData || validacionData.length === 0) return 'pending'
+    if (!validacionItems || validacionItems.length === 0) return 'pending'
     
-    const allValid = validacionData.every(item => item.ok === true)
-    const anyInvalid = validacionData.some(item => item.ok === false)
+    const allValid = validacionItems.every(item => item.ok === true)
+    const anyInvalid = validacionItems.some(item => item.ok === false)
     
     if (allValid) return 'success'
     if (anyInvalid) return 'error'
@@ -73,7 +75,7 @@ export const ValidacionReceta: React.FC = () => {
   }
 
   const overallStatus = getOverallStatus()
-  const isComplete = validacionData?.every(item => item.ok !== undefined) || false
+  const isComplete = validacionItems?.every(item => item.ok !== undefined) || false
 
   return (
     <Page 
@@ -125,7 +127,7 @@ export const ValidacionReceta: React.FC = () => {
         </Card>
 
         {/* Validation Results */}
-        {validacionData && validacionData.length > 0 && (
+        {validacionItems && validacionItems.length > 0 && (
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center justify-between">
@@ -149,19 +151,19 @@ export const ValidacionReceta: React.FC = () => {
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
                   <div className="text-center p-4 bg-gray-50 rounded-lg">
                     <div className="text-2xl font-bold text-blue-600">
-                      {validacionData.length}
+                      {validacionItems.length}
                     </div>
                     <div className="text-sm text-gray-600">Productos</div>
                   </div>
                   <div className="text-center p-4 bg-gray-50 rounded-lg">
                     <div className="text-2xl font-bold text-green-600">
-                      {validacionData.filter(item => item.ok === true).length}
+                      {validacionItems.filter(item => item.ok === true).length}
                     </div>
                     <div className="text-sm text-gray-600">Disponibles</div>
                   </div>
                   <div className="text-center p-4 bg-gray-50 rounded-lg">
                     <div className="text-2xl font-bold text-red-600">
-                      {validacionData.filter(item => item.ok === false).length}
+                      {validacionItems.filter(item => item.ok === false).length}
                     </div>
                     <div className="text-sm text-gray-600">No Disponibles</div>
                   </div>
@@ -169,7 +171,7 @@ export const ValidacionReceta: React.FC = () => {
 
                 {/* Detailed Results */}
                 <DataTable
-                  data={validacionData}
+                  data={validacionItems}
                   columns={[
                     { 
                       key: 'id_producto', 
@@ -199,7 +201,7 @@ export const ValidacionReceta: React.FC = () => {
                       key: 'ok', 
                       label: 'Estado',
                       render: (_, item) => {
-                        const status = getValidationStatus(item as ValidacionRecetaItem)
+                        const status = getValidationStatus(item as IValidacionRecetaItem)
                         const StatusIcon = status.icon
                         return (
                           <Badge className={status.color}>
@@ -277,7 +279,7 @@ export const ValidacionReceta: React.FC = () => {
         )}
 
         {/* Instructions */}
-        {!isValidating && !validacionData && (
+        {!isValidating && !validacionItems && (
           <Card>
             <CardContent className="p-8 text-center">
               <FileText className="h-12 w-12 mx-auto mb-4 text-gray-300" />

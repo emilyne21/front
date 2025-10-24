@@ -7,7 +7,7 @@ import { Badge } from '../../components/ui/badge'
 import { Button } from '../../components/ui/button'
 import { getProducto } from '../../api/catalogo'
 import { ArrowLeft, Edit, Package, Pill, AlertCircle, Barcode } from 'lucide-react'
-import type { Producto } from '../../types'
+import type { IProduct } from '../../types/catalog'
 
 export const ProductoDetalle: React.FC = () => {
   const { id } = useParams<{ id: string }>()
@@ -47,10 +47,10 @@ export const ProductoDetalle: React.FC = () => {
     )
   }
 
-  const getStatusInfo = (producto: Producto) => {
-    if (!producto.habilitado) {
+  const getStatusInfo = (producto: IProduct) => {
+    if (!producto.activo) {
       return { 
-        status: 'Deshabilitado', 
+        status: 'Inactivo', 
         color: 'text-red-600 bg-red-100', 
         icon: AlertCircle 
       }

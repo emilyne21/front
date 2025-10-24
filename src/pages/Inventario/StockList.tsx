@@ -8,29 +8,29 @@ import { Card, CardContent, CardHeader, CardTitle } from '../../components/ui/ca
 import { Badge } from '../../components/ui/badge'
 import { Input } from '../../components/ui/input'
 import { Label } from '../../components/ui/label'
-import { listStock, patchStock, listSucursales } from '../../api/inventario'
+import { getStock, patchStock, getSucursales } from '../../services/inventoryApi'
 import { StockAjusteForm } from './StockAjusteForm'
 import { Package, TrendingUp, AlertTriangle } from 'lucide-react'
 import { toast } from 'sonner'
 import { formatDate, formatNumber } from '../../lib/utils'
-import type { StockRow, StockFilters, StockAjusteData } from '../../types'
+import type { IStockItem, IStockFilters, IStockAdjustment } from '../../types/inventory'
 
 export const StockList: React.FC = () => {
-  const [filters, setFilters] = useState<StockFilters>({})
+  const [filters, setFilters] = useState<IStockFilters>({})
   const [isAjusteFormOpen, setIsAjusteFormOpen] = useState(false)
-  const [selectedStock, setSelectedStock] = useState<StockRow | null>(null)
+  const [selectedStock, setSelectedStock] = useState<IStockItem | null>(null)
   const queryClient = useQueryClient()
 
   // Fetch stock data
   const { data: stock, isLoading, error } = useQuery({
     queryKey: ['stock', filters],
-    queryFn: () => listStock(filters)
+    queryFn: () => getStock(filters)
   })
 
   // Fetch sucursales for filter
   const { data: sucursales } = useQuery({
     queryKey: ['sucursales-for-filter'],
-    queryFn: () => listSucursales()
+    queryFn: () => getSucursales()
   })
 
   // Stock adjustment mutation
@@ -48,12 +48,12 @@ export const StockList: React.FC = () => {
     }
   })
 
-  const handleAjustar = (stockItem: StockRow) => {
+  const handleAjustar = (stockItem: IStockItem) => {
     setSelectedStock(stockItem)
     setIsAjusteFormOpen(true)
   }
 
-  const handleAjusteSubmit = (data: Omit<StockAjusteData, 'id_sucursal' | 'id_producto'>) => {
+  const handleAjusteSubmit = (data: Omit<IStockAdjustment, 'id_sucursal' | 'id_producto'>) => {
     if (selectedStock) {
       ajusteMutation.mutate({
         id_sucursal: selectedStock.id_sucursal,
@@ -155,7 +155,7 @@ export const StockList: React.FC = () => {
                   key: 'stock_actual', 
                   label: 'Stock Actual',
                   render: (value, item) => {
-                    const stockItem = item as StockRow
+                    const stockItem = item as IStockItem
                     const status = getStockStatus(value, stockItem.umbral_reposicion)
                     const Icon = status.icon
                     return (
@@ -183,7 +183,7 @@ export const StockList: React.FC = () => {
                     <Button
                       variant="outline"
                       size="sm"
-                      onClick={() => handleAjustar(item as StockRow)}
+                      onClick={() => handleAjustar(item as IStockItem)}
                     >
                       <TrendingUp className="h-4 w-4 mr-1" />
                       Ajustar

@@ -8,26 +8,28 @@ import { Badge } from '../../components/ui/badge'
 import { Input } from '../../components/ui/input'
 import { Label } from '../../components/ui/label'
 import { Button } from '../../components/ui/button'
-import { disponibilidad } from '../../api/orquestador'
+import { getDisponibilidad } from '../../services/orchestratorApi'
 import { Search, Package, MapPin, TrendingUp, AlertTriangle } from 'lucide-react'
 import { formatNumber } from '../../lib/utils'
-import type { DisponibilidadFilters, DisponibilidadItem } from '../../types'
+import type { IDisponibilidadFilters, IDisponibilidadItem } from '../../types/orchestrator'
 
 export const Disponibilidad: React.FC = () => {
   const location = useLocation()
-  const [filters, setFilters] = useState<DisponibilidadFilters>({
+  const [filters, setFilters] = useState<IDisponibilidadFilters>({
     producto: location.state?.producto || '',
-    busqueda: '',
+    keyword: '',
     distrito: '',
     stock_minimo: 1
   })
 
   // Fetch disponibilidad
-  const { data: disponibilidadData, isLoading, error } = useQuery({
+  const { data: disponibilidadResponse, isLoading, error } = useQuery({
     queryKey: ['disponibilidad', filters],
-    queryFn: () => disponibilidad(filters),
-    enabled: !!(filters.producto || filters.busqueda || filters.distrito)
+    queryFn: () => getDisponibilidad(filters),
+    enabled: !!(filters.producto || filters.keyword || filters.distrito)
   })
+
+  const disponibilidadData = disponibilidadResponse?.items || []
 
   const handleSearch = () => {
     // Trigger refetch by updating a dummy state
@@ -40,12 +42,12 @@ export const Disponibilidad: React.FC = () => {
     return { status: 'ok', color: 'text-green-600 bg-green-100', icon: TrendingUp }
   }
 
-  const getTotalStock = (item: DisponibilidadItem) => {
-    return item.sucursales.reduce((total, suc) => total + suc.stock, 0)
+  const getTotalStock = (item: IDisponibilidadItem) => {
+    return item.sucursales.reduce((total, suc) => total + suc.stock_actual, 0)
   }
 
-  const getSucursalesConStock = (item: DisponibilidadItem) => {
-    return item.sucursales.filter(suc => suc.stock > 0).length
+  const getSucursalesConStock = (item: IDisponibilidadItem) => {
+    return item.sucursales.filter(suc => suc.stock_actual > 0).length
   }
 
   return (
@@ -76,11 +78,11 @@ export const Disponibilidad: React.FC = () => {
                 </div>
 
                 <div>
-                  <Label htmlFor="busqueda">Búsqueda por Texto</Label>
+                  <Label htmlFor="keyword">Búsqueda por Texto</Label>
                   <Input
-                    id="busqueda"
-                    value={filters.busqueda || ''}
-                    onChange={(e) => setFilters(prev => ({ ...prev, busqueda: e.target.value }))}
+                    id="keyword"
+                    value={filters.keyword || ''}
+                    onChange={(e) => setFilters(prev => ({ ...prev, keyword: e.target.value }))}
                     placeholder="Buscar por nombre de producto"
                   />
                 </div>
@@ -140,8 +142,8 @@ export const Disponibilidad: React.FC = () => {
                         <div className="flex items-center space-x-3">
                           <Package className="h-5 w-5 text-gray-500" />
                           <div>
-                            <h3 className="font-medium text-lg">{item.nombre_producto}</h3>
-                            <p className="text-sm text-gray-600 font-mono">ID: {item.id_producto}</p>
+                            <h3 className="font-medium text-lg">{item.producto.nombre}</h3>
+                            <p className="text-sm text-gray-600 font-mono">ID: {item.producto._id}</p>
                           </div>
                         </div>
                         <div className="flex items-center space-x-2">
@@ -179,7 +181,7 @@ export const Disponibilidad: React.FC = () => {
                           </thead>
                           <tbody>
                             {item.sucursales.map((sucursal, sucIndex) => {
-                              const sucStockStatus = getStockStatus(sucursal.stock, filters.stock_minimo || 1)
+                              const sucStockStatus = getStockStatus(sucursal.stock_actual, filters.stock_minimo || 1)
                               const SucStatusIcon = sucStockStatus.icon
                               
                               return (
@@ -187,11 +189,11 @@ export const Disponibilidad: React.FC = () => {
                                   <td className="py-2">
                                     <div className="flex items-center space-x-2">
                                       <MapPin className="h-4 w-4 text-gray-400" />
-                                      <span>{sucursal.nombre_sucursal}</span>
+                                      <span>Sucursal {sucursal.id_sucursal}</span>
                                     </div>
                                   </td>
                                   <td className="text-right py-2 font-mono">
-                                    {formatNumber(sucursal.stock)}
+                                    {formatNumber(sucursal.stock_actual)}
                                   </td>
                                   <td className="text-center py-2">
                                     <Badge className={sucStockStatus.color} variant="outline">

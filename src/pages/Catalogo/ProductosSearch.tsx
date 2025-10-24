@@ -12,12 +12,12 @@ import { Label } from '../../components/ui/label'
 import { buscarProductos } from '../../api/catalogo'
 import { Search, Plus, Edit, Eye, Package, Pill, AlertCircle } from 'lucide-react'
 // formatNumber utility not used in this component
-import type { Producto, ProductoFilters } from '../../types'
+import type { IProduct, IProductFilters } from '../../types/catalog'
 
 export const ProductosSearch: React.FC = () => {
   const navigate = useNavigate()
-  const [filters, setFilters] = useState<ProductoFilters>({
-    busqueda: '',
+  const [filters, setFilters] = useState<IProductFilters>({
+    keyword: '',
     tamano_pagina: 20,
     pagina: 1
   })
@@ -29,8 +29,8 @@ export const ProductosSearch: React.FC = () => {
     queryFn: () => buscarProductos(filters)
   })
 
-  const productos = response?.data || []
-  const totalPages = response?.total_paginas || 1
+  const productos = response?.items || []
+  const totalPages = Math.ceil((response?.total || 0) / (filters.tamano_pagina || 20))
 
   const handleSearch = () => {
     setFilters(prev => ({ ...prev, pagina: 1 }))
@@ -54,14 +54,14 @@ export const ProductosSearch: React.FC = () => {
     navigate('/catalogo/nuevo')
   }
 
-  const getProductoStatus = (producto: Producto) => {
-    if (!producto.habilitado) return { status: 'disabled', color: 'text-red-600 bg-red-100' }
+  const getProductoStatus = (producto: IProduct) => {
+    if (!producto.activo) return { status: 'disabled', color: 'text-red-600 bg-red-100' }
     if (producto.requiere_receta) return { status: 'prescription', color: 'text-blue-600 bg-blue-100' }
     return { status: 'active', color: 'text-green-600 bg-green-100' }
   }
 
-  const getStatusIcon = (producto: Producto) => {
-    if (!producto.habilitado) return AlertCircle
+  const getStatusIcon = (producto: IProduct) => {
+    if (!producto.activo) return AlertCircle
     if (producto.requiere_receta) return Pill
     return Package
   }
@@ -91,8 +91,8 @@ export const ProductosSearch: React.FC = () => {
               <div className="flex flex-col sm:flex-row gap-4">
                 <div className="flex-1">
                   <SearchBar
-                    value={filters.busqueda || ''}
-                    onChange={(value) => setFilters(prev => ({ ...prev, busqueda: value }))}
+                    value={filters.keyword || ''}
+                    onChange={(value) => setFilters(prev => ({ ...prev, keyword: value }))}
                     onSearch={handleSearch}
                     placeholder="Buscar productos por nombre o código..."
                   />
@@ -128,19 +128,19 @@ export const ProductosSearch: React.FC = () => {
                 </div>
 
                 <div>
-                  <Label htmlFor="habilitado">Estado</Label>
+                  <Label htmlFor="activo">Estado</Label>
                   <select
-                    id="habilitado"
-                    value={filters.habilitado === undefined ? '' : String(filters.habilitado)}
+                    id="activo"
+                    value={filters.activo === undefined ? '' : String(filters.activo)}
                     onChange={(e) => setFilters(prev => ({ 
                       ...prev, 
-                      habilitado: e.target.value === '' ? undefined : e.target.value === 'true'
+                      activo: e.target.value === '' ? undefined : e.target.value === 'true'
                     }))}
                     className="w-full h-10 px-3 py-2 border border-input bg-background rounded-md text-sm"
                   >
                     <option value="">Todos</option>
-                    <option value="true">Habilitado</option>
-                    <option value="false">Deshabilitado</option>
+                    <option value="true">Activo</option>
+                    <option value="false">Inactivo</option>
                   </select>
                 </div>
 
@@ -187,7 +187,7 @@ export const ProductosSearch: React.FC = () => {
                   key: 'nombre', 
                   label: 'Nombre',
                   render: (value, item) => {
-                    const producto = item as Producto
+                    const producto = item as IProduct
                     const status = getProductoStatus(producto)
                     const Icon = getStatusIcon(producto)
                     return (
@@ -195,7 +195,7 @@ export const ProductosSearch: React.FC = () => {
                         <Icon className="h-4 w-4 text-gray-500" />
                         <span className="font-medium">{value}</span>
                         <Badge className={status.color}>
-                          {status.status === 'disabled' ? 'Deshabilitado' : 
+                          {status.status === 'disabled' ? 'Inactivo' : 
                            status.status === 'prescription' ? 'Con Receta' : 'Activo'}
                         </Badge>
                       </div>

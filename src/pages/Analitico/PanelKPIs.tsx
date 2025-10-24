@@ -9,9 +9,7 @@ import { Label } from '../../components/ui/label'
 import { Alert, AlertDescription, AlertTitle } from '../../components/ui/alert'
 import { 
   kpiStockout, 
-  kpiFillRate, 
-  topQuiebres, 
-  kpiCobertura 
+  kpiCobertura
 } from '../../api/analitico'
 import { 
   BarChart, 
@@ -20,58 +18,53 @@ import {
   YAxis, 
   CartesianGrid, 
   Tooltip, 
-  ResponsiveContainer,
-  LineChart,
-  Line
+  ResponsiveContainer
 } from 'recharts'
 import { 
   BarChart3, 
-  TrendingUp, 
   AlertTriangle, 
   Calendar,
   RefreshCw,
   Database
 } from 'lucide-react'
-import { formatDate, formatNumber } from '../../lib/utils'
-import type { AnaliticoFilters } from '../../types'
+import { formatNumber } from '../../lib/utils'
+import type { IStockOutFilters, ICoberturaFilters } from '../../types/analytics'
 
 // COLORS constant removed as it's not used
 
 export const PanelKPIs: React.FC = () => {
-  const [filters, setFilters] = useState<AnaliticoFilters>({
+  const [stockoutFilters, setStockoutFilters] = useState<IStockOutFilters>({
     distrito: '',
-    desde: new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString().split('T')[0],
-    hasta: new Date().toISOString().split('T')[0],
-    limite: 20
+    page: 1,
+    limit: 20
+  })
+  
+  const [coberturaFilters, setCoberturaFilters] = useState<ICoberturaFilters>({
+    page: 1,
+    limit: 20
   })
 
   // Fetch all analytics data
-  const { data: stockoutData, isLoading: loadingStockout, error: errorStockout } = useQuery({
-    queryKey: ['kpi-stockout', filters],
-    queryFn: () => kpiStockout(filters)
+  const { data: stockoutResponse, isLoading: loadingStockout, error: errorStockout } = useQuery({
+    queryKey: ['kpi-stockout', stockoutFilters],
+    queryFn: () => kpiStockout(stockoutFilters)
   })
 
-  const { data: fillRateData, isLoading: loadingFillRate, error: errorFillRate } = useQuery({
-    queryKey: ['kpi-fillrate', filters],
-    queryFn: () => kpiFillRate(filters)
+  const { data: coberturaResponse, isLoading: loadingCobertura, error: errorCobertura } = useQuery({
+    queryKey: ['kpi-cobertura', coberturaFilters],
+    queryFn: () => kpiCobertura(coberturaFilters)
   })
 
-  const { data: quiebresData, isLoading: loadingQuiebres, error: errorQuiebres } = useQuery({
-    queryKey: ['top-quiebres', filters],
-    queryFn: () => topQuiebres(filters)
-  })
+  const stockoutData = stockoutResponse?.data || []
+  const coberturaData = coberturaResponse?.data || []
 
-  const { data: coberturaData, isLoading: loadingCobertura, error: errorCobertura } = useQuery({
-    queryKey: ['kpi-cobertura'],
-    queryFn: () => kpiCobertura()
-  })
-
-  const hasError = errorStockout || errorFillRate || errorQuiebres || errorCobertura
-  const isLoading = loadingStockout || loadingFillRate || loadingQuiebres || loadingCobertura
+  const hasError = errorStockout || errorCobertura
+  const isLoading = loadingStockout || loadingCobertura
 
   const handleRefresh = () => {
     // Trigger refetch by updating filters
-    setFilters(prev => ({ ...prev }))
+    setStockoutFilters(prev => ({ ...prev }))
+    setCoberturaFilters(prev => ({ ...prev }))
   }
 
   const CustomTooltip = ({ active, payload, label }: any) => {
@@ -111,32 +104,23 @@ export const PanelKPIs: React.FC = () => {
             </CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
                 <Label htmlFor="distrito">Distrito</Label>
                 <Input
                   id="distrito"
-                  value={filters.distrito || ''}
-                  onChange={(e) => setFilters(prev => ({ ...prev, distrito: e.target.value || undefined }))}
+                  value={stockoutFilters.distrito || ''}
+                  onChange={(e) => setStockoutFilters(prev => ({ ...prev, distrito: e.target.value || undefined }))}
                   placeholder="Filtrar por distrito"
                 />
               </div>
               <div>
-                <Label htmlFor="desde">Desde</Label>
+                <Label htmlFor="producto">Producto</Label>
                 <Input
-                  id="desde"
-                  type="date"
-                  value={filters.desde || ''}
-                  onChange={(e) => setFilters(prev => ({ ...prev, desde: e.target.value || undefined }))}
-                />
-              </div>
-              <div>
-                <Label htmlFor="hasta">Hasta</Label>
-                <Input
-                  id="hasta"
-                  type="date"
-                  value={filters.hasta || ''}
-                  onChange={(e) => setFilters(prev => ({ ...prev, hasta: e.target.value || undefined }))}
+                  id="producto"
+                  value={stockoutFilters.producto || ''}
+                  onChange={(e) => setStockoutFilters(prev => ({ ...prev, producto: e.target.value || undefined }))}
+                  placeholder="Filtrar por producto"
                 />
               </div>
             </div>
@@ -156,52 +140,6 @@ export const PanelKPIs: React.FC = () => {
           </Alert>
         )}
 
-        {/* Fill Rate Chart */}
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center space-x-2">
-              <TrendingUp className="h-5 w-5" />
-              <span>Fill Rate por Día</span>
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            {loadingFillRate ? (
-              <div className="h-64 flex items-center justify-center">
-                <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
-              </div>
-            ) : errorFillRate ? (
-              <div className="h-64 flex items-center justify-center text-gray-500">
-                <div className="text-center">
-                  <Database className="h-12 w-12 mx-auto mb-2 text-gray-300" />
-                  <p>Datos no disponibles</p>
-                </div>
-              </div>
-            ) : fillRateData && fillRateData.length > 0 ? (
-              <ResponsiveContainer width="100%" height={300}>
-                <LineChart data={fillRateData}>
-                  <CartesianGrid strokeDasharray="3 3" />
-                  <XAxis dataKey="fecha" />
-                  <YAxis />
-                  <Tooltip content={<CustomTooltip />} />
-                  <Line 
-                    type="monotone" 
-                    dataKey="fill_rate" 
-                    stroke="#8884d8" 
-                    strokeWidth={2}
-                    name="Fill Rate (%)"
-                  />
-                </LineChart>
-              </ResponsiveContainer>
-            ) : (
-              <div className="h-64 flex items-center justify-center text-gray-500">
-                <div className="text-center">
-                  <TrendingUp className="h-12 w-12 mx-auto mb-2 text-gray-300" />
-                  <p>No hay datos de fill rate disponibles</p>
-                </div>
-              </div>
-            )}
-          </CardContent>
-        </Card>
 
         {/* Stockout Analysis */}
         <Card>
@@ -224,15 +162,38 @@ export const PanelKPIs: React.FC = () => {
                 </div>
               </div>
             ) : stockoutData && stockoutData.length > 0 ? (
-              <ResponsiveContainer width="100%" height={300}>
-                <BarChart data={stockoutData.slice(0, 10)}>
-                  <CartesianGrid strokeDasharray="3 3" />
-                  <XAxis dataKey="producto" />
-                  <YAxis />
-                  <Tooltip content={<CustomTooltip />} />
-                  <Bar dataKey="stockout_dias" fill="#ff6b6b" name="Días de Stockout" />
-                </BarChart>
-              </ResponsiveContainer>
+              <div className="space-y-4">
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                  {stockoutData.slice(0, 6).map((item, index) => (
+                    <div key={index} className="border rounded-lg p-4">
+                      <div className="flex items-center justify-between mb-2">
+                        <h4 className="font-medium text-sm truncate">{item.nombre_producto}</h4>
+                        <Badge 
+                          variant="outline"
+                          className={item.en_alerta ? 'text-red-600' : 'text-yellow-600'}
+                        >
+                          {item.stock_total_distrito} unidades
+                        </Badge>
+                      </div>
+                      <p className="text-xs text-gray-600 font-mono">{item.id_producto}</p>
+                      <p className="text-xs text-gray-500">{item.distrito}</p>
+                      <p className="text-xs text-gray-500 mt-1">
+                        Umbral: {item.umbral_reposicion}
+                      </p>
+                    </div>
+                  ))}
+                </div>
+                
+                <ResponsiveContainer width="100%" height={200}>
+                  <BarChart data={stockoutData.slice(0, 10)}>
+                    <CartesianGrid strokeDasharray="3 3" />
+                    <XAxis dataKey="id_producto" />
+                    <YAxis />
+                    <Tooltip content={<CustomTooltip />} />
+                    <Bar dataKey="stock_total_distrito" fill="#ff6b6b" name="Stock Total" />
+                  </BarChart>
+                </ResponsiveContainer>
+              </div>
             ) : (
               <div className="h-64 flex items-center justify-center text-gray-500">
                 <div className="text-center">
@@ -244,63 +205,6 @@ export const PanelKPIs: React.FC = () => {
           </CardContent>
         </Card>
 
-        {/* Top Quiebres */}
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center space-x-2">
-              <BarChart3 className="h-5 w-5" />
-              <span>Top Quiebres de Stock</span>
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            {loadingQuiebres ? (
-              <div className="h-64 flex items-center justify-center">
-                <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
-              </div>
-            ) : errorQuiebres ? (
-              <div className="h-64 flex items-center justify-center text-gray-500">
-                <div className="text-center">
-                  <Database className="h-12 w-12 mx-auto mb-2 text-gray-300" />
-                  <p>Datos no disponibles</p>
-                </div>
-              </div>
-            ) : quiebresData && quiebresData.length > 0 ? (
-              <div className="space-y-4">
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                  {quiebresData.slice(0, 6).map((item, index) => (
-                    <div key={index} className="border rounded-lg p-4">
-                      <div className="flex items-center justify-between mb-2">
-                        <h4 className="font-medium text-sm truncate">{item.nombre}</h4>
-                        <Badge variant="outline">{item.quiebres}</Badge>
-                      </div>
-                      <p className="text-xs text-gray-600 font-mono">{item.producto}</p>
-                      <p className="text-xs text-gray-500 mt-1">
-                        Último: {item.ultimo_quiebre ? formatDate(item.ultimo_quiebre) : 'N/A'}
-                      </p>
-                    </div>
-                  ))}
-                </div>
-                
-                <ResponsiveContainer width="100%" height={200}>
-                  <BarChart data={quiebresData.slice(0, 10)}>
-                    <CartesianGrid strokeDasharray="3 3" />
-                    <XAxis dataKey="producto" />
-                    <YAxis />
-                    <Tooltip content={<CustomTooltip />} />
-                    <Bar dataKey="quiebres" fill="#8884d8" name="Quiebres" />
-                  </BarChart>
-                </ResponsiveContainer>
-              </div>
-            ) : (
-              <div className="h-64 flex items-center justify-center text-gray-500">
-                <div className="text-center">
-                  <BarChart3 className="h-12 w-12 mx-auto mb-2 text-gray-300" />
-                  <p>No hay datos de quiebres disponibles</p>
-                </div>
-              </div>
-            )}
-          </CardContent>
-        </Card>
 
         {/* Cobertura de Stock */}
         <Card>
@@ -328,20 +232,23 @@ export const PanelKPIs: React.FC = () => {
                   {coberturaData.slice(0, 9).map((item, index) => (
                     <div key={index} className="border rounded-lg p-4">
                       <div className="flex items-center justify-between mb-2">
-                        <h4 className="font-medium text-sm truncate">{item.nombre}</h4>
+                        <h4 className="font-medium text-sm truncate">{item.nombre_producto}</h4>
                         <Badge 
                           variant="outline"
                           className={
-                            (item.dias_stock || 0) > 30 ? 'text-green-600' :
-                            (item.dias_stock || 0) > 7 ? 'text-yellow-600' :
+                            (item.dias_cobertura_estimados || 0) > 30 ? 'text-green-600' :
+                            (item.dias_cobertura_estimados || 0) > 7 ? 'text-yellow-600' :
                             'text-red-600'
                           }
                         >
-                          {item.dias_stock || 0} días
+                          {item.dias_cobertura_estimados || 0} días
                         </Badge>
                       </div>
-                      <p className="text-xs text-gray-600 font-mono">{item.producto}</p>
-                      <p className="text-xs text-gray-500">{item.distrito}</p>
+                      <p className="text-xs text-gray-600 font-mono">{item.id_producto}</p>
+                      <p className="text-xs text-gray-500">{item.nombre_sucursal}</p>
+                      <p className="text-xs text-gray-500 mt-1">
+                        Stock: {item.stock_actual} | Demanda: {item.demanda_promedio_diaria || 'N/A'}
+                      </p>
                     </div>
                   ))}
                 </div>

@@ -1,15 +1,16 @@
-import api from './axios'
-import { ENDPOINTS } from './endpoints'
+import { http, withBase } from '../services/http'
 import type { 
-  DisponibilidadItem,
-  DisponibilidadFilters,
-  ValidacionRecetaItem,
+  IDisponibilidadResponse,
+  IDisponibilidadFilters,
+  IValidacionRecetaResponse,
   HealthStatus
-} from '../types'
+} from '../types/orchestrator'
+
+const base = withBase('/orquestador')
 
 // Health check
 export const health = async (): Promise<HealthStatus> => {
-  const response = await api.get(`${ENDPOINTS.ORQUESTADOR}/orquestador/healthz`)
+  const response = await http.get(base('healthz'))
   return {
     service: 'orquestador',
     status: 'OK',
@@ -19,29 +20,19 @@ export const health = async (): Promise<HealthStatus> => {
 }
 
 // Disponibilidad
-export const disponibilidad = async (filters: DisponibilidadFilters = {}): Promise<DisponibilidadItem[]> => {
-  const queryString = new URLSearchParams()
-  if (filters.producto) queryString.append('producto', filters.producto)
-  if (filters.busqueda) queryString.append('busqueda', filters.busqueda)
-  if (filters.distrito) queryString.append('distrito', filters.distrito)
-  if (filters.stock_minimo !== undefined) queryString.append('stock_minimo', String(filters.stock_minimo))
-  
-  const response = await api.get(`${ENDPOINTS.ORQUESTADOR}/orquestador/disponibilidad?${queryString.toString()}`)
-  return response.data
+export const disponibilidad = async (filters: IDisponibilidadFilters): Promise<IDisponibilidadResponse> => {
+  return http.get<IDisponibilidadResponse>(base('disponibilidad'), { params: filters }).then(r => r.data)
 }
 
 export const fichaProducto = async (id: string): Promise<any> => {
-  const response = await api.get(`${ENDPOINTS.ORQUESTADOR}/orquestador/ficha-producto/${id}`)
-  return response.data
+  return http.get(base(`ficha-producto/${id}`)).then(r => r.data)
 }
 
 // Validación de recetas
-export const validarReceta = async (data: { id_receta: number }): Promise<{ id_validacion: string }> => {
-  const response = await api.post(`${ENDPOINTS.ORQUESTADOR}/orquestador/receta/validar`, data)
-  return response.data
+export const validarReceta = async (data: { id_receta: number }): Promise<IValidacionRecetaResponse> => {
+  return http.post<IValidacionRecetaResponse>(base('receta/validar'), data).then(r => r.data)
 }
 
-export const verValidacion = async (id: string): Promise<ValidacionRecetaItem[]> => {
-  const response = await api.get(`${ENDPOINTS.ORQUESTADOR}/orquestador/receta/${id}/validacion`)
-  return response.data
+export const verValidacion = async (id: string): Promise<IValidacionRecetaResponse> => {
+  return http.get<IValidacionRecetaResponse>(base(`receta/${id}/validacion`)).then(r => r.data)
 }

@@ -10,14 +10,14 @@ import { Badge } from '../../components/ui/badge'
 import { Input } from '../../components/ui/input'
 import { Label } from '../../components/ui/label'
 import { listarRecetas } from '../../api/recetas'
-import { listSucursales as getSucursales } from '../../api/inventario'
+import { getSucursales } from '../../services/inventoryApi'
 import { FileText, Plus, Eye, Calendar, User } from 'lucide-react'
 import { formatDate } from '../../lib/utils'
-import type { RecetaFilters } from '../../types'
+import type { IRecipeFilters } from '../../types/recipes'
 
 export const ListaRecetas: React.FC = () => {
   const navigate = useNavigate()
-  const [filters, setFilters] = useState<RecetaFilters>({})
+  const [filters, setFilters] = useState<IRecipeFilters>({})
   // currentPage state removed as it's not used
 
   // Fetch recetas
@@ -161,7 +161,7 @@ export const ListaRecetas: React.FC = () => {
                   render: (value) => getSucursalNombre(value)
                 },
                 { 
-                  key: 'nombre_paciente', 
+                  key: 'paciente', 
                   label: 'Paciente',
                   render: (value) => (
                     <div className="flex items-center space-x-2">

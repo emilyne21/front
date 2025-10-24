@@ -1,9 +1,9 @@
 import axios, { AxiosError, type AxiosResponse } from 'axios'
 import { toast } from 'sonner'
 
-// Create axios instance with base configuration
-export const api = axios.create({
-  baseURL: import.meta.env.VITE_API_BASE_URL || 'http://localhost:3000',
+// Create axios instance with ALB base URL
+export const http = axios.create({
+  baseURL: 'http://lb-prod-662633078.us-east-1.elb.amazonaws.com',
   timeout: 10000,
   withCredentials: false,
   headers: {
@@ -12,7 +12,7 @@ export const api = axios.create({
 })
 
 // Request interceptor
-api.interceptors.request.use(
+http.interceptors.request.use(
   (config) => {
     console.log('🚀 API Request:', config.method?.toUpperCase(), config.url)
     return config
@@ -24,7 +24,7 @@ api.interceptors.request.use(
 )
 
 // Response interceptor for error handling
-api.interceptors.response.use(
+http.interceptors.response.use(
   (response: AxiosResponse) => {
     console.log('✅ API Response:', response.config.url, response.status)
     return response
@@ -32,11 +32,18 @@ api.interceptors.response.use(
   (error: AxiosError) => {
     console.error('❌ API Error:', error.config?.url, error.message)
     
+    // Normalize error messages according to specifications
+    const responseData = error?.response?.data as any
+    const message = 
+      responseData?.detail ||
+      responseData?.message ||
+      error?.message ||
+      'Network error'
+    
     // Handle different types of errors
     if (error.response) {
       // Server responded with error status
       const status = error.response.status
-      const message = getErrorMessage(error)
       
       console.error(`Server Error ${status}:`, message)
       
@@ -54,16 +61,15 @@ api.interceptors.response.use(
       toast.error('Error inesperado. Intente nuevamente.')
     }
     
-    return Promise.reject(error)
+    return Promise.reject(new Error(message))
   }
 )
 
-function getErrorMessage(error: AxiosError): string {
-  if (error.response?.data) {
-    const data = error.response.data as any
-    return data.message || data.error || 'Error desconocido'
-  }
-  return error.message || 'Error desconocido'
-}
+// Helper function for base paths
+export const withBase = (base: string) => (path = '') =>
+  `${base.replace(/\/+$/, '')}${path ? `/${path.replace(/^\/+/, '')}` : ''}`
 
-export default api
+// Keep the old api export for backward compatibility during transition
+export const api = http
+
+export default http
